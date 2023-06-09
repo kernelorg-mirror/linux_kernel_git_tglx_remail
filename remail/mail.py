@@ -11,6 +11,7 @@ from email.generator import Generator
 from email.message import Message, EmailMessage
 from email.policy import EmailPolicy
 from email.policy import default as DefaultPolicy
+from email.headerregistry import UniqueSingleAddressHeader
 
 import smtplib
 import mailbox
@@ -75,13 +76,21 @@ def msg_copy_headers(msgout, msg, headers):
         if val:
             msgout[key] = val
 
-def send_mail(msg, account, mfrom, sender, listheaders, use_smtp, logger):
+def send_mail(msg, account, mfrom, sender, listheaders, use_smtp, logger,
+              origfrom=None):
     '''
     Send mail to the account. Make sure that the message is correct and all
     required headers and only necessary headers are in the outgoing mail.
     '''
 
-    # Convert to EmailMessage with default policy (utf-8=false) so both
+    # Clone the default policy (utf-8=false) and map the X-Original-From
+    # header to UniqueSingleAddressHeader. Otherwise this is treated as
+    # unspecified header.
+    policy = DefaultPolicy.clone()
+    policy.header_factory.map_to_type('X-Original-From',
+                                      UniqueSingleAddressHeader)
+
+    # Convert to EmailMessage with the modified default policy so both
     # smptlib.send_message() and the stdout dump keep the headers properly
     # encoded.
     parser = BytesFeedParser(policy=DefaultPolicy)
@@ -109,6 +118,10 @@ def send_mail(msg, account, mfrom, sender, listheaders, use_smtp, logger):
     msg_copy_headers(msgout, msg, ['Content-Type', 'Content-Disposition',
                                    'Content-Transfer-Encoding',
                                    'Content-Language'])
+
+    if origfrom:
+        msgout['X-Original-From'] = origfrom
+
     msgout['Envelope-To'] = get_raw_email_addr(account.addr)
 
     # Set unixfrom with the current date/time

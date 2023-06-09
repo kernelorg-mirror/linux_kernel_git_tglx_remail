@@ -86,11 +86,12 @@ class maillist(object):
             self.gpg.encrypt(msg, account)
         return msg
 
-    def send_encrypted_mail(self, msg_plain, account, mfrom):
+    def send_encrypted_mail(self, msg_plain, account, mfrom, origfrom=None):
         try:
             msg_out = self.encrypt(msg_plain, account)
             send_mail(msg_out, account, mfrom, self.config.listaddrs.bounce,
-                      self.config.listheaders, self.use_smtp, self.logger)
+                      self.config.listheaders, self.use_smtp, self.logger,
+                      origfrom)
 
         except (RemailGPGException, RemailSmimeException) as ex:
             '''
@@ -243,7 +244,8 @@ class maillist(object):
 
         msgid = msg.get('Message-Id', '<No ID>')
         msgto = msg.get('To')
-        msgfrom = get_raw_email_addr(msg.get('From'))
+        origfrom = msg.get('From')
+        msgfrom = get_raw_email_addr(origfrom)
         sinfo = sender_info(msg)
 
         # Archive the incoming mail
@@ -272,7 +274,7 @@ class maillist(object):
         for account in dest.accounts.values():
             if not account.enabled:
                 continue
-            self.send_encrypted_mail(msg_plain, account, mfrom)
+            self.send_encrypted_mail(msg_plain, account, mfrom, origfrom)
         return True
 
     def handle_log(self):
