@@ -6,15 +6,15 @@
 
 from remail.mail import msg_set_header, msg_force_msg_id, send_mail
 from remail.mail import msg_sanitize_incoming, msg_is_autoreply
-from remail.mail import get_raw_email_addr, decode_addrs
 from remail.mail import msg_from_string, sender_info
+from remail.mail import get_raw_email_addr
 
 from remail.smime import smime_crypt, RemailSmimeException
 from remail.gpg import gpg_crypt, RemailGPGException
 from remail.tracking import account_tracking
 from remail.config import accounts_config, gpg_config, smime_config
 
-from email.utils import make_msgid, formatdate
+from email.utils import make_msgid, formatdate, getaddresses
 from email.policy import EmailPolicy
 from flufl.bounce import all_failures
 
@@ -303,10 +303,8 @@ class maillist(object):
 
     def get_destination(self, msg):
         # Handle the case where someone put several addresses on To:
-        addrs = decode_addrs(msg['To'])
 
-        for addr in addrs:
-            to = get_raw_email_addr(addr)
+        for name, to in getaddresses(msg.get_all('To', [])):
             dest = self.config.listaddrs.get_destination(to, self.config.admins,
                                                          self.config.subscribers)
             if dest:

@@ -5,7 +5,7 @@
 # Mail message related code
 
 from email.utils import make_msgid, formatdate, parseaddr
-from email.header import Header, decode_header
+from email.header import Header
 from email import message_from_string, message_from_bytes
 from email.generator import Generator
 from email.message import Message, EmailMessage
@@ -151,37 +151,6 @@ def get_raw_email_addr(addr):
     Return the raw mail address, name and brackets stripped off.
     '''
     return parseaddr(addr)[1]
-
-re_compress_space = re.compile('\s+')
-
-def decode_hdr(hdr):
-    '''
-    Decode a mail header with encoding
-    '''
-    elm = decode_header(hdr.strip())
-    res = ''
-    for txt, enc in elm:
-        # Groan ....
-        if enc:
-            res += ' ' + txt.decode(enc)
-        elif isinstance(txt, str):
-            res += ' ' + txt
-        else:
-            res += ' ' + txt.decode('ascii')
-    return re_compress_space.sub(' ', res).strip()
-
-def decode_addrs(hdr):
-    '''
-    Decode mail addresses from a header and handle encondings
-    '''
-    addrs = []
-    if not hdr:
-        return addrs
-    parts = re_compress_space.sub(' ', hdr).split(',')
-    for p in parts:
-        addr = decode_hdr(p)
-        addrs.append(addr)
-    return addrs
 
 re_noquote = re.compile('[a-zA-Z0-9_\- ]+')
 
