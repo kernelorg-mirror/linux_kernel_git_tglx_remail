@@ -75,7 +75,7 @@ def msg_copy_headers(msgout, msg, headers):
         if val:
             msgout[key] = val
 
-def send_mail(msg, account, mfrom, sender, listheaders, use_smtp):
+def send_mail(msg, account, mfrom, sender, listheaders, use_smtp, logger):
     '''
     Send mail to the account. Make sure that the message is correct and all
     required headers and only necessary headers are in the outgoing mail.
@@ -113,6 +113,9 @@ def send_mail(msg, account, mfrom, sender, listheaders, use_smtp):
 
     # Set unixfrom with the current date/time
     msgout.set_unixfrom('From remail ' + time.ctime(time.time()))
+
+    if len(msgout.defects):
+        logger.log_warn('Outgoing email has defects: %s\n' %msgout.defects)
 
     # Send it out
     if use_smtp:

@@ -67,7 +67,8 @@ class maillist(object):
         Only ever use for admin mails which contain no content!
         '''
         send_mail(msg, account, self.config.listaddrs.owner,
-                  self.config.listaddrs.bounce, {}, self.use_smtp)
+                  self.config.listaddrs.bounce, {}, self.use_smtp,
+                  self.logger)
 
     def encrypt(self, msg_plain, account):
         '''
@@ -89,7 +90,8 @@ class maillist(object):
         try:
             msg_out = self.encrypt(msg_plain, account)
             send_mail(msg_out, account, mfrom, self.config.listaddrs.bounce,
-                      self.config.listheaders, self.use_smtp)
+                      self.config.listheaders, self.use_smtp, self.logger)
+
         except (RemailGPGException, RemailSmimeException) as ex:
             '''
             GPG and S/MIME exceptions are not fatal. If they happen
